@@ -17,3 +17,5 @@ class UserRole():
     guest = 'guest'
     manager = 'manager'
     dpo = 'dpo'
+    methodist = 'methodist'
+    hr = 'hr'

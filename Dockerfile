@@ -1,23 +1,21 @@
+# syntax=docker/dockerfile:1
 FROM python:3.12-slim
 
-# Настройка окружения: запрещаем Python писать файлы .pyc и включаем буферизацию логов
+# ENV после установки зависимостей — не сбрасывает кэш pip
+WORKDIR /app
+
+COPY ./requirements.txt .
+
+# pip ставим без --upgrade (версия из базового образа), зависимости — с кэшем BuildKit
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r ./requirements.txt
+
+# ENV ставим ПОСЛЕ pip — изменения здесь больше не трогают слой установки
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app
 
-# Устанавливаем рабочую директорию внутри контейнера
-WORKDIR /code
+COPY . .
 
-# Сначала копируем только зависимости (для кэширования слоев Docker)
-COPY ./requirements.txt /code/requirements.txt
-
-# Обновляем pip и устанавливаем зависимости
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir --upgrade -r ./requirements.txt
-
-# Копируем всю папку с кодом приложения в контейнер
-COPY ./src /code/app
-
-# Запуск приложения (хост 0.0.0.0 обязателен для Docker)
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

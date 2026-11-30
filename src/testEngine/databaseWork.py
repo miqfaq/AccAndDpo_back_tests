@@ -7,6 +7,7 @@ from src.testEngine.models import Question, Answer, Attempt, AttemptQuestion, At
 from src.testEngine.testconstructor import FirstTest, RepeatTest
 from datetime import datetime, timezone
 import uuid
+import logging
 
 
 async def get_direction(acc_id, user_id) -> str:
@@ -36,7 +37,7 @@ async def get_questions_by_direction(direction: Direction) -> list[Question]:
 
 async def getTest(userId: uuid.UUID, acc_id: uuid.UUID):
     async with session_factory() as session:
-        type_test = session.scalars(select(Attempt).where(Attempt.user_id == userId, Attempt.accreditation_id == acc_id))
+        type_test = await session.scalars(select(Attempt).where(Attempt.user_id == userId, Attempt.accreditation_id == acc_id))
         resAcc = await session.execute(select(Accreditation).where(Accreditation.user_id == userId, Accreditation.uid == acc_id))
         acc = resAcc.scalar()
         if acc is not None:
@@ -44,8 +45,8 @@ async def getTest(userId: uuid.UUID, acc_id: uuid.UUID):
                 test = RepeatTest(session=session, user_id=userId, direction=acc.direction, skill=acc.skill, target=acc.target, level=acc.rating)
             else:
                 test = FirstTest(session=session, user_id=userId, direction=acc.direction, skill=acc.skill, target=acc.target, self_rating=acc.self_rating)
-
-        return test.build()
+        awaited = await test.build()
+        return awaited
 
 async def addQuestion(question: QuestionShcema):
     async with session_factory() as session:
@@ -100,7 +101,9 @@ async def save_attempt(
     answer_ids = [a.answer_id for q in questions for a in q.answers]
 
     async with session_factory() as session:
-        if session.get(Attempt, attempt_uuid) is not None:
+        att = await session.get(Attempt, attempt_uuid)
+        if att is not None:
+            logging.log(level = 1, msg = f'{session.get(Attempt, attempt_uuid)}')
             raise AttemptError(409, "Эта попытка уже сохранена")
 
         # Сложность берём из банка, а не от клиента

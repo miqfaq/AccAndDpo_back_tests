@@ -6,11 +6,19 @@ from src.admin.router import router as admin_router
 from src.dpo.router import router as dpo_router
 from src.security.security import security, JWTDecodeError, Request, JSONResponse
 from src.GigaChatIntegration.router import router as gigachat_router
-
+from fastapi.middleware.cors import CORSMiddleware
 
 
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # На время разработки разрешаем все домены (или укажите адрес фронтенда)
+    allow_credentials=True,
+    allow_methods=["*"],  # Обязательно разрешаем все методы, включая OPTIONS и POST
+    allow_headers=["*"],
+)
 
 app.include_router(auth_router)
 app.include_router(userpage_routrer)

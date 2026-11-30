@@ -6,8 +6,9 @@ import uuid
 
 class UserData(Base):
     __tablename__ = 'User_info'
+
     uid: Mapped[str] = mapped_column(
-        ForeignKey("user_auth.uid", ondelete="CASCADE"), 
+        ForeignKey("user_auth.uid", ondelete="CASCADE"),
         primary_key=True,
     )
     login: Mapped[str] = mapped_column(String(20), unique=True)
@@ -18,11 +19,13 @@ class UserData(Base):
     position: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     area: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     target_role: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
-    photo: Mapped[Optional[bytes]] = deferred(mapped_column(LargeBinary, nullable=True))
+    photo: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True)
     accreditations: Mapped[list["Accreditation"]] = relationship(
         back_populates="user",
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
+        lazy="raise",
     )
+
         
 class Accreditation(Base):
     __tablename__ ="accreditation_session"

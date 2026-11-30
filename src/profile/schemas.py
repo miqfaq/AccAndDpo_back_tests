@@ -9,6 +9,7 @@ import uuid
 CONFIG_PATH = "local_cache.json"
 
 class UserDataOut(BaseModel):
+    uid: uuid.UUID
     firstName: str
     lastName: str
     midName: str
@@ -17,6 +18,7 @@ class UserDataOut(BaseModel):
     area: str
     target_role: str
     photo: bytes
+    role: str
     model_config = ConfigDict(from_attributes=True)
 
 class UserContract(BaseModel):

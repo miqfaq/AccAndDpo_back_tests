@@ -52,7 +52,7 @@ class BaseTest(ABC):
     # ---------- то, что различается у типов тестов ----------
 
     @abstractmethod
-    def difficulty_weights(self) -> dict[int, float]:
+    async def difficulty_weights(self) -> dict[int, float]:
         """Доля вопросов для каждой сложности (сумма долей равна 1)."""
 
     # ---------- общая логика ----------
@@ -156,8 +156,9 @@ class BaseTest(ABC):
         return chosen
 
     async def build(self) -> list[TestQuestionShcema]:
-        quotas = await self.to_quotas(self.difficulty_weights(), self.NUMBER_OF_QUESTIONS)
-        return await self.pick_questions(quotas, await self.get_seen_question_ids())
+        quotas = await self.to_quotas(await self.difficulty_weights(), self.NUMBER_OF_QUESTIONS)
+        x = await self.pick_questions(quotas, await self.get_seen_question_ids())
+        return x
 
 
 class FirstTest(BaseTest):

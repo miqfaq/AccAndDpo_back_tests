@@ -26,11 +26,11 @@ router = APIRouter(
                             "uid": "197f66c8-8fd5-459f-8246-271c7dca8211",
                             "department": "Dev-dep",
                             "area": "Backend",
-                            "username": "miqfaq",
                             "firstName": "Alexey",
                             "midName": "Dmitrievich",
                             "position": "Middle",
-                            "target_role": "Senior"
+                            "target_role": "Senior",
+                            'role': 'user'
                             }
                         }
                     }

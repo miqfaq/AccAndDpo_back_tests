@@ -1,14 +1,34 @@
+from pathlib import Path
+
 from src.profile.models import UserData, Accreditation
 from src.profile.schemas import UserDataOut, AccreditationInput
 from src.authorisation.models import UserAuthData as UserAuthData
 from src.database.databaseUse import session_factory
 from sqlalchemy import select, update, delete
+import uuid
 
 async def get_user_data(uid):
     async with session_factory() as session:
         stmt = select(UserData).where(UserData.uid == uid)
         res = await session.execute(stmt)
-        user = res.scalars().one_or_none()
+        user_data = res.scalars().one_or_none()
+        if user_data is None:
+            return "User not found"
+        role_stmt = select(UserAuthData.role).where(UserAuthData.uid == uid)
+        res2 = await session.execute(role_stmt)
+        role = res2.scalars().one_or_none()
+        user = UserDataOut(
+            uid=uuid.UUID(str(user_data.uid)),
+            firstName=user_data.firstName if user_data.firstName is not None else "None",
+            lastName=user_data.lastName if user_data.lastName is not None else "None",
+            midName=user_data.midName if user_data.midName is not None else "None",
+            department=user_data.department if user_data.department is not None else "None",
+            area=user_data.area if user_data.area is not None else "None",
+            position=user_data.position if user_data.position is not None else "None",
+            target_role=user_data.target_role if user_data.target_role is not None else "None",
+            role=role if role is not None else "None",
+            photo=user_data.photo if user_data.photo is not None else Path(r"src\assets\images.png").read_bytes()
+        )
         return user
 
 async def update_user_data(userjson, user_id):
@@ -18,7 +38,6 @@ async def update_user_data(userjson, user_id):
             update(UserData)
             .where(UserData.uid == user_id)
             .values(
-                username = userjson.username,
                 firstName = userjson.firstName,
                 lastName = userjson.lastName,
                 midName = userjson.midName,
