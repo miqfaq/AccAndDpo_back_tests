@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from authx import AuthX, AuthXConfig, TokenPayload
 from authx.exceptions import JWTDecodeError
 from fastapi import Request
@@ -23,8 +25,11 @@ settings = Settings() # pyright: ignore[reportCallIssue]
 config = AuthXConfig()
 config.JWT_SECRET_KEY = settings.JWT_SECRET_KEY
 config.JWT_TOKEN_LOCATION = ['cookies']
+config.JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
+config.JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=30)
 config.JWT_COOKIE_CSRF_PROTECT = False #debug
-config.JWT_COOKIE_SECURE = False
+config.JWT_COOKIE_SECURE = True
+config.JWT_COOKIE_SAMESITE = 'none'
 
 
 security = AuthX(config=config)

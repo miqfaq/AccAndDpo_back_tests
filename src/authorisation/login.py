@@ -29,6 +29,26 @@ async def get_token(login):
     token = security.create_access_token(uid=str(uid), data={"role": role})
     return token
 
+async def get_refresh_token(login):
+    uid = await get_uid(login=login)
+    role = role = await get_user_role(uid=str(uid))
+
+    token = security.create_refresh_token(
+        uid=str(uid)
+    )
+
+    return token
+async def refresh_acces_token(payload):
+    uid = payload.sub
+    role = await get_user_role(uid=str(uid))
+
+    new_access_token = security.create_access_token(
+        uid=str(uid),
+        data={"role": role}
+    )
+
+    return new_access_token
+
 def require_role(*allowed: str):
     async def checker(payload: TokenPayload = Depends(security.access_token_required)):
         role = getattr(payload, "role", None)
