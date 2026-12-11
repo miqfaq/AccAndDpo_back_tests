@@ -4,6 +4,7 @@ from src.profile.models import UserData, Accreditation
 from src.profile.schemas import UserDataOut, AccreditationInput
 from src.authorisation.models import UserAuthData as UserAuthData
 from src.database.databaseUse import session_factory
+from src.testEngine.models import Attempt
 from sqlalchemy import select, update, delete
 import uuid
 
@@ -115,4 +116,15 @@ async def get_accreditations(user_id):
         )
         res = await session.execute(stmt)
         return res.scalars().all()
+
+async def get_last_attempt(acc_id):
+    async with session_factory() as session:
+        stmt = (
+            select(Attempt)
+            .where(Attempt.accreditation_id == acc_id)
+            .order_by(Attempt.finished_at)
+            .limit(1)
+        )
+        res = await session.execute(stmt)
+        return res.scalar()
 

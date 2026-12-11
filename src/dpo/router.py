@@ -1,7 +1,11 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from authx import TokenPayload
-from src.profile.databaseWork import get_user_data, get_accreditations
+from src.profile.databaseWork import get_user_data, get_accreditations, get_last_attempt
 from src.security.security import security
+import uuid
+from src.dpo.schemas import ExportAttempt, ExportCompetencies, ExportContractSchema
 
 router = APIRouter(prefix="/dpo", tags=["dpo"])
 
@@ -46,18 +50,66 @@ router = APIRouter(prefix="/dpo", tags=["dpo"])
             }
         }
     })
-async def get_contract(user_id):
+
+
+
+async def get_contract(user_id: uuid.UUID) -> ExportContractSchema:
     userinfo = await get_user_data(uid=user_id)
-    if userinfo is None:
-        raise HTTPException(status_code=204, detail='No content')
+    if (userinfo is Literal['User not found']) or (userinfo is None):
+        raise HTTPException(status_code=404, detail="User not found")
+
     accreditations_list = await get_accreditations(user_id=user_id)
-    contract = {
-        "userId": f"{user_id}",
-        "fullName": f"{userinfo.lastName} {userinfo.firstName} {userinfo.midName}",
-        "department": f"{userinfo.department}",
-        "position": f"{userinfo.position}",
-        "area": f"{userinfo.area}", 
-        "targetRole": f"{userinfo.target_role}",
-        "competencies": accreditations_list if accreditations_list is not None else None
-    }
-    return contract
+
+    competencies: list[ExportCompetencies] = []
+
+    for acc in accreditations_list:
+        attempt = await get_last_attempt(acc.uid)   # список попыток по аккредитации
+        if attempt is None:
+            competencies.append(
+                        ExportCompetencies(
+                            direction=acc.direction,
+                            skill=acc.skill,
+                            self_rating=acc.self_rating,
+                            acc_uid=acc.uid,
+                            target=acc.target,
+                            rating=acc.rating,
+                            last_attempts=[
+                               
+                            ],
+                        )
+                    )
+        else:
+            competencies.append(
+                ExportCompetencies(
+                    direction=acc.direction,
+                    skill=acc.skill,
+                    self_rating=acc.self_rating,
+                    acc_uid=acc.uid,
+                    target=acc.target,
+                    rating=acc.rating,
+                    last_attempts=[
+                        ExportAttempt(
+                            uid=attempt.user_id,
+                            att_id=attempt.attempt_id,
+                            acc_id=attempt.accreditation_id,
+                            direction=attempt.direction,
+                            skill=attempt.skill,
+                            started_at=attempt.started_at,
+                            finished_at=attempt.finished_at,
+                            score=attempt.score,
+                        )
+                        
+                    ],
+                )
+            )
+
+    export_schema = ExportContractSchema(
+        userId=user_id,
+        fullName=f"{userinfo.firstName} {userinfo.lastName} {userinfo.midName}".strip(),
+        department=userinfo.department,
+        position=userinfo.position,
+        area=userinfo.area,
+        targetRole=userinfo.target_role,
+        competencies=competencies,
+    )
+    return export_schema

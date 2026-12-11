@@ -18,7 +18,7 @@ async def login(creds: UserLoginSchema, response: Response):
 
     token = await get_token(creds.login)
     refresh_token = await get_refresh_token(creds.login)
-    security.set_access_cookies(token, response, max_age=15 * 60)
+    security.set_access_cookies(token, response, max_age=60 * 60 * 24)
     security.set_refresh_cookies(refresh_token, response, max_age=30 * 24 * 60 * 60)
     return {"access_token": token}
 
